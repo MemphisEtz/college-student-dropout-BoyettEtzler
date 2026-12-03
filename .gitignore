@@ -26,7 +26,6 @@ data/processed/*
 !data/processed/README.md
 
 # Generated models and logs
-models/
 *.log
 
 # Test and tool caches
