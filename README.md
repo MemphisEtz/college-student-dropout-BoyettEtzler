@@ -45,10 +45,10 @@ Activate the environment using `source .venv/bin/activate` on macOS or Linux, or
 
 ```bash
 python -m pip install -r requirements.txt
-python -m nbconvert --to notebook --execute --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=600 --output=main_notebook.executed.ipynb main_notebook.ipynb
+python -m IPython --HistoryManager.enabled=False -c "import matplotlib; matplotlib.use('Agg'); get_ipython().run_line_magic('run', 'main_notebook.ipynb')"
 ```
 
-Open `main_notebook.executed.ipynb` and inspect its final cell. It should show **Dropout F2 0.543**, **272 alerts**, and **131 missed dropouts**. The Dropout row in the confusion matrix should read **153, 19, 112**. The notebook runs the three milestone notebooks in order, then evaluates the configuration used in the final report on the holdout and writes `models/dropout_enrollment.joblib`. To run interactively, start `python -m jupyterlab`, select the Python kernel from the activated environment, and run all cells in [main_notebook.ipynb](main_notebook.ipynb).
+The terminal output ends with the holdout evaluation. It should show **Dropout F2 0.543**, **272 alerts**, and **131 missed dropouts**. The Dropout row in the confusion matrix should read **153, 19, 112**. This command runs all three milestone notebooks in order, then evaluates the configuration used in the final report on the holdout and writes `models/dropout_enrollment.joblib`. To run interactively, start `python -m jupyterlab`, select the Python kernel from the activated environment, and run all cells in [main_notebook.ipynb](main_notebook.ipynb).
 
 ## Repository map and extras
 
