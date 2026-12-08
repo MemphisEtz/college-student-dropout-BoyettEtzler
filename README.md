@@ -1,68 +1,78 @@
 # College Student Dropout Prediction
 
-**Boyett and Etzler · Semester machine learning project**
+**Team BoyettEtzler** · Boyett and Memphis Etzler
 
-Can enrollment records help an academic adviser identify students who may need support? We trained a three-class model to predict whether a student would be recorded as **Dropout**, **Enrolled**, or **Graduate** at the end of the normal program duration. On 885 held-out students, the final logistic regression flagged 272 for outreach. It identified **153 of 284 students who later dropped out** and missed 131. [Executed modeling notebook](notebooks/03_modeling.ipynb)
+Can information available at enrollment help academic advisers identify students who may need support? We predict whether a student will be recorded as **Dropout**, **Enrolled**, or **Graduate** at the end of the normal program duration. On 885 held-out students, logistic regression identified **156 of 284 students who later dropped out**, flagged 280 students for outreach, and achieved a **Dropout F2 of 0.551**. [Modeling notebook](notebooks/03_modeling.ipynb)
 
-## Data and prediction timing
+## Dataset
 
-The dataset contains 4,424 undergraduate records from the Polytechnic Institute of Portalegre in Portugal. Each row represents one student, with 36 original predictors and one outcome. There are 1,421 Dropout, 794 Enrolled, and 2,209 Graduate records. Some numeric-looking fields represent categories, including explicit codes for unknown qualifications or occupations. [Project CSV](data/raw/data.csv) · [Feature inventory](docs/feature_inventory_BoyettEtzler.xlsx)
+*Predict Students’ Dropout and Academic Success* contains 4,424 undergraduate records from the Polytechnic Institute of Portalegre in Portugal. Each row includes 36 original predictors and one outcome. The outcomes are 1,421 Dropout, 794 Enrolled, and 2,209 Graduate. Some numeric-looking fields encode categories, including explicit unknown values. The semicolon-delimited CSV is tracked in this repository. [UCI source](https://doi.org/10.24432/C5MC89) · [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/) · [Project CSV](data/raw/data.csv) · [Feature inventory](docs/feature_inventory_BoyettEtzler.xlsx)
 
-We used 18 enrollment inputs, including admission grade, previous qualification, course, age, and attendance schedule. We excluded all first- and second-semester performance fields because an adviser would see those results only later. We also excluded financial-status and macroeconomic fields whose availability at enrollment we could not verify. The pipeline derived three additional features from the eligible inputs, one-hot encoded categories, and scaled numeric values. [Preprocessing code](src/preprocessing.py)
+## Approach
 
-## Model selection
+We used 18 enrollment inputs, including admission grade, prior qualifications, age, and attendance schedule. We excluded semester performance and fields whose availability at enrollment could not be verified. The pipeline derived three features, imputed missing inputs, encoded categories, and robust-scaled numeric values. We used a stratified 80/20 split with seed 42 and fit preprocessing inside each of five stratified training folds. [Preprocessing code](src/preprocessing.py)
 
-We reserved a stratified 20% test set and used five-fold stratified cross-validation on the remaining 3,539 students. Preprocessing was fitted inside each training fold. We compared logistic regression, an RBF support vector machine, a decision tree, and a random forest. We ranked the models by **Dropout F2**, which gives recall more weight than precision because a missed dropout represents a missed opportunity for outreach.
+We compared logistic regression, an RBF support vector machine, a decision tree, and a random forest using Dropout F2, which gives recall more weight than precision. Logistic regression with `C=10` led the trained models with a mean cross-validation F2 of 0.547. Tuned random forest scored 0.538. The flag-everyone baseline scored 0.703 while assigning outreach to every student.
 
-| Training comparison | Mean Dropout F2 ± fold SD | Students flagged, on average |
-| --- | ---: | ---: |
-| Always predict Graduate | 0.000 ± 0.000 | 0.0% |
-| Flag everyone | 0.703 ± 0.001 | 100.0% |
-| Tuned random forest | 0.538 ± 0.028 | 30.3% |
-| Tuned logistic regression | 0.548 ± 0.026 | 30.1% |
-
-Logistic regression with `C=1` had the highest F2 among the trained models. Flagging everyone scored higher on F2, illustrating why adviser workload matters alongside recall. In a separate class-weighting experiment, balanced logistic regression raised Enrolled recall from 15.4% to 44.6%, while Dropout recall stayed near 54% and Dropout precision fell from 57.8% to 55.3%.
-
-## Final test results
+## Held-out results
 
 | Metric | Result |
 | --- | ---: |
-| Dropout precision | 56.2% |
-| Dropout recall | 53.9% |
-| Dropout F2 | 0.543 |
-| Macro-F1 across all three outcomes | 0.467 |
-| Accuracy | 58.6% |
-| Macro one-vs-rest ROC-AUC | 0.699 |
+| Dropout precision | 55.7% |
+| Dropout recall | 54.9% |
+| Dropout F2 | 0.551 |
+| Macro-F1 | 0.457 |
+| Accuracy | 57.6% |
+| Macro one-vs-rest ROC-AUC | 0.690 |
+| Students flagged | 280 / 885 (31.6%) |
 
-**Where the model struggled.** Of the 131 missed dropouts, 112 were predicted Graduate and 19 Enrolled. The model also identified only 16 of 159 students whose actual outcome was Enrolled. In training-fold validation, missed dropouts had a median age of 20, compared with 27 for detected dropouts. Dropout recall was 52.3% for daytime students and 64.5% for evening students. Those patterns describe prediction errors and cannot establish why an individual left.
+![Two holdout figures showing outreach outcomes and the three-class confusion matrix](holdout-results.svg)
 
-These results support a limited use case: an alert could prompt a supportive conversation, while students who receive no alert should still have access to help. The data come from one institution, and the initial exploratory analysis examined the full dataset before the holdout was reserved. A new cohort would give a stronger estimate of performance in practice.
+**Figures 1 and 2.** Outreach outcomes and the confusion matrix for the same 885 holdout students. Of the 128 missed dropouts, 110 were predicted Graduate and 18 were predicted Enrolled. The model identified 14 of the 159 students whose actual outcome was Enrolled. [Final notebook output](notebooks/03_modeling.ipynb)
 
-## Reproduce the analysis
+## Reproduce the headline result
 
-From the repository root, install the dependencies in a Python environment and start JupyterLab. The semicolon-delimited CSV is included in the repository. The saved model was created with scikit-learn 1.9.1.
+Use **Python 3.14**. The original notebook records 3.14.2. Start in a terminal with Git and Python available. The data and preprocessing module are included, and model training requires no download beyond the listed Python dependencies.
 
 ```bash
-python -m pip install -r requirements.txt "scikit-learn==1.9.1"
-python -m jupyterlab
+git clone https://github.com/MemphisEtz/college-student-dropout-BoyettEtzler.git
+cd college-student-dropout-BoyettEtzler
+python --version
+python -m venv .venv
 ```
 
-| Notebook | What to look for |
+Activate the environment using `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell. On Windows, `py -3.14 -m venv .venv` also works if the Python launcher is available.
+
+```bash
+python -m pip install -r requirements.txt
+python -m nbconvert --to notebook --execute --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=600 --output=03_modeling.executed.ipynb notebooks/03_modeling.ipynb
+```
+
+Open `notebooks/03_modeling.executed.ipynb` and inspect its final cell. It should show **Dropout F2 0.551**, **280 alerts**, and **128 missed dropouts**. The Dropout row in the confusion matrix should read **156, 18, 110**. The notebook runs cross-validation and model selection, then evaluates the winner on the holdout and writes `models/dropout_enrollment.joblib`. To run interactively, start `python -m jupyterlab`, select the Python kernel from the activated environment, and run all cells in [03_modeling.ipynb](notebooks/03_modeling.ipynb).
+
+## Repository map and extras
+
+| Path | Contents |
 | --- | --- |
-| [01 · Exploratory analysis](notebooks/01_eda.ipynb) | Outcome frequencies, coded unknowns, correlations, and the choice of Dropout F2 |
-| [02 · Preprocessing](notebooks/02_preprocessing.ipynb) | Enrollment feature list, engineered features, and checks for leakage |
-| [03 · Modeling and evaluation](notebooks/03_modeling.ipynb) | Baselines, model comparison, tuning, individual errors, subgroup results, and final evaluation |
+| [data/raw/data.csv](data/raw/data.csv) | Source dataset |
+| [data/processed/](data/processed/) | Location reserved for processed data. The pipeline transforms inputs during fitting. |
+| [notebooks/01_eda.ipynb](notebooks/01_eda.ipynb) | Outcome distribution, feature review, and exploratory analysis |
+| [notebooks/02_preprocessing.ipynb](notebooks/02_preprocessing.ipynb) | Feature engineering and leakage checks |
+| [notebooks/03_modeling.ipynb](notebooks/03_modeling.ipynb) | Model selection, holdout evaluation, and error analysis |
+| [src/preprocessing.py](src/preprocessing.py) | Shared preprocessing pipeline |
+| [models/dropout_enrollment.joblib](models/dropout_enrollment.joblib) | Fitted pipeline |
+| [docs/](docs/) | [Project proposal](docs/Proposal_BoyettEtzler.pdf), [team contract](docs/BoyettEtzler_Contract.pdf), and [feature inventory](docs/feature_inventory_BoyettEtzler.xlsx) |
 
-To reproduce the final model, run the modeling notebook from top to bottom. It imports the shared preprocessing module and saves the fitted pipeline. To inspect the existing [saved pipeline](models/dropout_enrollment.joblib) without retraining, run this Python code from the repository root:
+## Ethics and risks
 
-```python
-import joblib
+An alert could prompt a supportive conversation. Students should retain access to support regardless of their prediction, and alerts should have no role in admissions, aid, or discipline. False alerts use adviser time and may stigmatize students. Missed alerts can leave students without an invitation to seek help. In training-fold validation, recall was 52.4% for daytime students and 63.9% for evening students. Those differences warrant investigation before use. The records come from one institution, and exploratory analysis examined the full dataset before the holdout was reserved. Evaluate performance on a new cohort before considering deployment, and restrict access to any individual predictions.
 
-model = joblib.load("models/dropout_enrollment.joblib")
-print(model)
-```
+## Team contributions
 
-## Project documents and attribution
+- **Boyett** was assigned the lead on problem framing, proposal writing, exploratory visualizations, initial modeling, and drafting the final report.
+- **Memphis Etzler** contributed dataset verification, feature inventory, and the preprocessing notebook and module. The team contract also assigned Etzler the lead on model comparisons, final figures, and repository organization.
+- **Both** were responsible for reviewing milestone work and the final submission. [Team contract](docs/BoyettEtzler_Contract.pdf)
 
-- [Project proposal](docs/Proposal_BoyettEtzler.pdf) and [team contract](docs/BoyettEtzler_Contract.pdf). The verified Dropout count is 1,421, correcting the proposal's count of 1,412.
-- Realinho, V., Vieira Martins, M., Machado, J., and Baptista, L. (2021). *Predict Students' Dropout and Academic Success*. UCI Machine Learning Repository. [Dataset](https://doi.org/10.24432/C5MC89) · [Data descriptor](https://doi.org/10.3390/data7110146) · [Dataset license (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
+## Works cited
+
+Realinho, Valentim, et al. *Predict Students’ Dropout and Academic Success*. UCI Machine Learning Repository, 2021. [Dataset DOI](https://doi.org/10.24432/C5MC89) · [Data descriptor](https://doi.org/10.3390/data7110146)
